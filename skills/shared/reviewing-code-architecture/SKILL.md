@@ -52,10 +52,6 @@ Labeling
 
 The code, diff, module, or system the user points at.
 
-### Model
-
-GPT-6 Luna Max as default.
-
 ### Severity definitions
 
 - 🔴 **Critical**: Will cause real bugs, data inconsistency, or makes the system unmaintainable at scale

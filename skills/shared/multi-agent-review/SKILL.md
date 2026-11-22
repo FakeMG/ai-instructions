@@ -19,7 +19,7 @@ The calling skill must provide all of the following:
 - **Subject**: what is being reviewed
 - **Severity definitions**: what Critical / Significant / Minor mean in this domain
 - **Stance** (optional): the domain's version of "be ambitious"
-- **Model** (optional): default model for sub-agents
+- **Model** (optional): Use latest GPT Luna Max / Claude Haiku as default.
 
 If any required input is missing, ask the user before spawning any sub-agents.
 

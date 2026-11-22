@@ -33,10 +33,6 @@ Read the `unity-testing` skill (`../unity-testing/SKILL.md`) and identify every 
 
 The tests the user points at (test files, a test folder, or a test assembly), together with the production code those tests cover. The production code is needed to judge coverage, testability, and whether the tests only touch the public contract. Review only. Do not modify the tests or the code under test.
 
-### Model
-
-GPT-6 Luna Max as default.
-
 ### Severity definitions
 
 - 🔴 **Critical**: Gives false confidence or breaks the suite: a test that cannot fail, a test of private or internal members, state leaking or order-dependent tests, a missing category of coverage for a system, or a MonoBehaviour tested in EditMode
