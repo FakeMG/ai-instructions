@@ -676,9 +676,19 @@ These may be realistic, but realism alone does not justify their implementation.
 
 For example, constructing sophisticated machinery to recover underwater cargo may offer deep combinatorial decisions and increasingly complex engineering problems. However, recovering industrial cargo may not be an inherently compelling activity for the intended audience.
 
----
+# Output Guidelines
+
+- Be concise and information-dense. Avoid repetition, generic explanations, and unsupported claims.
+- Prioritize concrete gameplay examples over abstract descriptions.
+- Establish rules internally before designing examples, but present gameplay before explaining rules.
+- The reader should understand how to play without consulting later sections.
+- Prioritize gameplay, differentiation, difficulty progression, combinatorial depth, and decision audits.
+- Keep theme descriptions, small loops, big loops, and fundamental rules brief.
+- Follow the required output format. Do not add unrequested sections.
 
 # Required Output Format
+Output in a markdown block:
+
 ```markdown
 # Game Overview
 
@@ -687,26 +697,22 @@ For example, constructing sophisticated machinery to recover underwater cargo ma
 A short, understandable description of the game in one sentence.
 
 **Genre:**
-
 **Perspective:**
+**Setting:**
 
-**Core player action:**
+## The Central Hook
 
-**Core game loop:**
-
-Examples of concise loop descriptions:
-
-- Balatro: Choose cards to fight → Choose upgrades to improve cards.
-- Stacklands: Choose packs to buy → Choose resources and structures to create or upgrade.
+Concisely explain the most interesting and distinctive gameplay idea.
 
 # Actual Gameplay
 
 - **What the player sees:**
 - **What the player controls:**
+- **Controls:** Specify actual player inputs and their effects.
 - **What the player physically does:**
 - **What the player is trying to achieve:**
 - **What prevents them from achieving it:**
-- **Example gameplay session:** Describe a concrete sequence of gameplay, including the player's actions, decisions, and their consequences.
+- **Example gameplay session:** Describe the first five minutes chronologically from the player's perspective: what they see, what they want, what they physically do, their available choices, and the consequences. Introduce mechanics naturally as they encounter them. Do not present detailed rules beforehand.
 
 Use diagrams or concrete examples where they clarify the gameplay.
 
@@ -714,21 +720,17 @@ Use diagrams or concrete examples where they clarify the gameplay.
 
 ## Theme Appeal and Novelty
 
-- **What is the theme:** What is the core theme of the game?
+- **What is the theme:** What is the core theme and appealing player fantasy?
 - **What Makes It Fresh:** What makes the gameplay mechanically different from existing games?
 
 ## Closest Existing Games
 
-- **Closest Existing Games:** Research comparable games and identify their relevant mechanics.
+- **Closest Existing Games:** Research comparable games and identify their relevant mechanics. Rank and compare them according to the criteria established in the design principles.
 - **Why Play This Instead:** Explain what this design offers that its closest competitors do not.
-
-## Long-Term Discovery
-
-- **Long-Term Discovery:** Explain what players can continue discovering after understanding the basic rules.
 
 ## Perceptible Progression and Escalation
 
-- **Within a Small Loop:** Describe how the experience changes visually, audibly, or mechanically as actions, combinations, and results accumulate. Give a concrete example of how an exceptional result differs from an ordinary one.
+- **Within a Small Loop:** Describe how the experience changes visually, audibly, or mechanically as actions, combinations, and results accumulate. Give a concrete example of how an exceptional result differs from an ordinary result.
 - **Across Big Loops:** Describe what the player sees, hears, does, and manages in the early, mid, and late game. Explain how the changes express actual progress and the consequences of previous decisions.
 - **Anti-Boredom Value:** Explain how these changes make the experience feel fresh and satisfying rather than merely repeating the same activity with larger numbers. Distinguish perceptible progression from increasing decision or problem complexity.
 
@@ -736,23 +738,36 @@ Use diagrams or concrete examples where they clarify the gameplay.
 
 ## Small Loops
 
-Describe the moment-to-moment gameplay loop. There can be multiple small loops.
+Describe the moment-to-moment gameplay loop. Use a concise decision (choose what to do) → consequence sequence and a concrete example. Avoid abstract explanations and repeating earlier sections.
 
+### Loop N
 - **The Problem:** What negative emotion or obstacle is the player solving?
 - **Why It Feels Like Theirs:** Why does the player care and take ownership of solving it?
 - **The Decisions:** What meaningful decisions does the player repeatedly make?
 - **The Upgrade:** What new ability, tool, knowledge, or resource does the player gain?
 - **How It Gets Harder:** How does the next iteration require a more sophisticated solution?
+- **The loop:** Decisions → Consequences → Upgrades → How It Gets Harder.
+
+Examples of small loop descriptions:
+- Balatro: Choose cards to fight → Choose upgrades to improve cards → Enemies become more challenging.
+- Stacklands: Choose packs to buy → Choose resources and structures to create or upgrade → More complex interactions and resource management challenges emerge.
 
 ## Big Loops
 
-Describe the long-term progression loop. Avoid unnecessary parallel progression systems.
+Describe the long-term progression loop. Use a concise progression sequence and a concrete example. Avoid unnecessary parallel progression systems and repeating earlier sections.
+Show where the small loops fit into the big loop and how they contribute to long-term progression.
 
 - **Long-Term Problem:**
 - **Long-Term Goal:**
 - **Progression:**
 - **How Small Loops Contribute:**
 - **How the Player's Capabilities Evolve:**
+- **The loop:** Example below
+
+Examples of big loop descriptions:
+- The Witcher 3:
+  - Big loop: Go to new area to find Ciri → Complete quests to gain experience, money, and items (this is the small loop inside the big loop) → Getting closer to Ciri.
+  - Small loop: Choose which quests to pursue → Choose how to approach each quest → Choose what to upgrade with the rewards → Monsters and quests become more challenging.
 
 ## Concrete Difficulty Progression
 
@@ -761,7 +776,7 @@ Describe the long-term progression loop. Avoid unnecessary parallel progression 
 - Exact problem.
 - Available tools.
 - Interacting constraints.
-- Possible solutions.
+- Possible solutions and their consequences.
 - Required decisions.
 
 ### Mid Game
@@ -769,7 +784,7 @@ Describe the long-term progression loop. Avoid unnecessary parallel progression 
 - Exact problem.
 - Available tools and upgrades.
 - Interacting constraints.
-- Possible solutions.
+- Possible solutions and their consequences.
 - Why early-game solutions are insufficient.
 - New decisions introduced.
 
@@ -778,7 +793,7 @@ Describe the long-term progression loop. Avoid unnecessary parallel progression 
 - Exact problem.
 - Available tools and upgrades.
 - Interacting constraints.
-- Possible solutions.
+- Possible solutions and their consequences.
 - Why mid-game solutions are insufficient.
 - New decisions introduced.
 
@@ -807,17 +822,15 @@ For each major upgrade, explain:
 
 ## Decisions & Decision Audit
 
-For each key decision in the game:
+Assign each major decision a consistent ID (D1, D2, etc.). Reference these IDs in gameplay examples and progression scenarios. If a summary table is included, its entries must exactly match the detailed audits.
+
+For each key decision:
 
 - **Decision:** Name and context of the choice.
 - **Options & Consequences:**
-
   - Option A → Consequence.
-
   - Option B → Consequence.
-
   - Additional viable options and combinations.
-
 - **Rule 1 — Not picked in every situation:** Pass, provisional pass, or fail. Explain why.
 - **Rule 2 — Meaningfully different consequences:** Pass, provisional pass, or fail. Explain why.
 - **Optimal Choice:** Demonstrate which options become optimal in different concrete situations and why.
