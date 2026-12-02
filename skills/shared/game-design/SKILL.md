@@ -540,26 +540,28 @@ Choose the appropriate level of abstraction for the core gameplay and remain con
 
 ## Development Cost Under AI-Assisted Development
 
-Unless otherwise specified, assume the game is being developed by a solo developer or a small independent team using AI coding agents such as GPT and Claude. Programming, prototyping, architecture, implementation, refactoring, and many debugging tasks can be completed considerably faster than with traditional manual development, although development still takes time. Do not apply outdated assumptions about what a small team can implement, or assume that a technically sophisticated mechanic requires a large studio.
+Unless otherwise specified, assume the game is being developed by a solo developer or a small independent team using AI agents such as GPT and Claude.
+Do not apply outdated manual-development assumptions about what a small team can implement, or assume that a sophisticated feature requires a large studio.
 
-Prioritize the quality, novelty, depth, and appeal of the gameplay over ease of implementation. Evaluate technical feasibility using AI-assisted development assumptions rather than traditional manual-development assumptions.
+Programming, prototyping, architecture, implementation, refactoring, and many debugging tasks can be completed considerably faster than with traditional manual development, about 1-3 eight-hour days for each system or feature (with placeholder content, assets).
+
+Rough time per production asset for one person directing AI, including human review:
+- **Props and structures** (low poly, simple textures): 5-20 minutes each. About 50 assets in 1-2 days.
+- **Textures** (palette, gradients, simple procedural): minutes. Hand-painted or PBR work does not fit this workflow.
+- **Characters** (model only): 20-60 minutes each. About 5 characters in half a day.
+- **Rig and animation**: 2-3 hours per animation. Scripted keyframes tend to look stiff, so prefer retargeting existing animation to a shared skeleton, and share one skeleton across variants.
+- **UI**: 5-30 minutes each. About 100 elements in 1-2 days.
+- **VFX**: 15-45 minutes each. About 25 effects in 1-2 days. VFX mostly come from libraries. Feel must be tuned in the actual game view.
+- **SFX**: 10-30 minutes each. About 80 sounds in 2-4 days. SFX mostly come from libraries, so the work is curating, trimming, and mixing.
+- **Music**: hours to days per track. About 3-5 tracks in 2-5 days. Needs an external tool, composer, or license.
+
+Tuning, balancing and playtesting can take an additional 1/3 of the total development time.
+
+Prioritize the quality, novelty, depth, and appeal of the gameplay over ease of implementation.
 
 Distinguish **implementation complexity** (how difficult the game is to build) from **gameplay complexity** (what the player must understand and reason about). A technically complex implementation can produce simple, intuitive, and deep gameplay. Prefer mechanical simplicity where it improves the player experience, not merely because it reduces programming effort.
 
 AI assistance does not justify unnecessary mechanics or eliminate the need for coherent design, testing, balancing, integration, content production, and polish.
-
-Every feature still has a cost beyond its initial implementation. Distinguish between work that AI agents can accelerate and work whose quality must still be evaluated through design judgment, iteration, and testing.
-
-Consider:
-
-- Programming and architecture, accounting for AI-assisted implementation rather than assuming everything must be written manually.
-- Interactions with existing systems, integration, and correctness.
-- User interface, feedback, usability, and polish.
-- Art and animation.
-- Level design and content production.
-- Game design, balancing, and playtesting.
-- Testing, debugging, performance, and reliability.
-- Maintenance and verification of AI-generated code.
 
 AI assistance can accelerate many of these tasks, but it does not guarantee that a game is interesting, balanced, understandable, performant, or polished. The cost of validating interconnected systems can still grow disproportionately as the number of systems and their interactions increases.
 
