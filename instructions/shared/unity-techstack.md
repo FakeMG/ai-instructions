@@ -23,8 +23,8 @@ Do not add or use a different library as a substitute for one listed here. If a 
 ## TextMeshPro
 - Use TextMeshPro for text rendering.
 
-## Odin Inspector
-- Use Odin Inspector for enhanced editor functionality where appropriate.
+## Alchemy
+- Use [Alchemy](https://github.com/annulusgames/Alchemy) for enhanced editor functionality where appropriate.
 
 ## VContainer
 - Use VContainer for dependency injection and lifetime management.
