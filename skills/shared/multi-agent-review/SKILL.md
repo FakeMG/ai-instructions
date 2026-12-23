@@ -1,14 +1,14 @@
 ---
 name: multi-agent-review
 description: >
-  Strict review of any subject against one or more skills used as the rubric, with one sub-agent per criterion
+  Strict review of any subject against one or more skills used as the rubric, with parallel sub-agents
   and a lossless combined report. Usage: /multi-agent-review [subject] against /skill1 /skill2.
   Only use when the user explicitly requests this skill, or another skill instructs you to follow it.
 ---
 
 # Multi-Agent Review
 
-Use this skill to run an unusually strict, rigorous review of any subject (code, a design doc, a contract, a deck, etc.) by splitting the review into independent criteria, reviewing each one with its own sub-agent, and combining the results into a single lossless report.
+Use this skill to run an unusually strict, rigorous review of any subject (code, a design doc, a contract, a deck, etc.) by splitting the review into independent criteria, reviewing them with parallel sub-agents, and combining the results into a single lossless report.
 
 Be extremely thorough and rigorous. Measure twice, cut once.
 
@@ -24,26 +24,6 @@ This is a review only. Do not modify the subject.
 - `/multi-agent-review review the tests in Assets/Tests against /unity-testing, focus on missing coverage`
 
 Any skill can be a rubric, without a dedicated review skill for it.
-
-## Reviewer stance
-
-Every review is unusually strict and ambitious. Include this section, plus any stance additions, in every sub-agent's prompt.
-
-### Be strict
-- "It works", "it passes", or "it exists" is not the bar. Do not rubber-stamp.
-- Judge what the subject actually does, not what its names, comments, or claims say it does. Ask whether it would look the same if it were broken.
-- Look for what is missing, not only what is flawed. A gap is a finding.
-- Check the whole subject against every point of your criterion.
-
-### Be ambitious
-- Do not stop at local cleanups or "this could be a bit better."
-- Look for ways to reframe the subject so that whole parts, or whole classes of problems, disappear.
-- Prefer removing complexity over rearranging it.
-- If there is a clear path to a much better result, recommend it, even if it takes significant restructuring. Preserve the subject's intended behavior and purpose.
-
-### Be rigorous
-- Measure twice, cut once: verify each finding against the subject, and check that your proposed fix would work.
-- Strict does not mean noisy. Do not invent or inflate findings. If a criterion is met, say so and state what you checked.
 
 ## Inputs
 
@@ -80,26 +60,28 @@ Optional:
 - **Context**: scope, definitions, and examples. Not criteria. Give them to every sub-agent reviewing against that skill.
 - **Process**: workflow steps, output formats, templates, and tool instructions. Not criteria, unless the subject is itself an output that must follow that format.
 
-### Step 3: Split requirements into criteria
+### Step 3: Assign sections to sub-agents
 
-- Default: each `##` section is one criterion, including everything nested under it.
-- Requirements directly under a `#` heading, before its first `##`, are their own criterion. Do not drop them.
-- A `#` section with no `##` sections is one criterion. So is a file with no headings.
-- Split a section into its direct children only if it is too big to review as one, or its children are clearly independent concerns. Apply the same test to each child. Requirements directly under the split heading stay as their own criterion.
-- Label each criterion with its skill and path, e.g. `unity-project-guidelines > Addressables > Core principles`. Similar sections in different skills are separate criteria.
-- Split reference files the same way, and include the file name in the label.
+Each `##` section is one criterion, including everything nested under it. So are requirements directly under a `#` heading, and a file with no headings. Every criterion is reported separately, whoever reviews it.
+
+Decide who reviews what by the work needed to check it against this subject, not by how many rules it has. A single rule like "avoid duplication" can mean searching the whole codebase.
+- **Heavy**: needs tracing across files, comparing parts of the subject with each other, searching beyond the subject, or judging the design as a whole. Gets its own sub-agent. If it is too much for one, divide it by its subheadings, and keep any requirements above the first subheading.
+- **Light**: each place can be judged on its own while reading (e.g. naming, formatting, which library is used). Shares a sub-agent with other light criteria that look at the same parts of the subject, even across skills.
+- The larger the subject, the less each sub-agent should take. When unsure, treat a criterion as heavy.
+
+Label each criterion with its skill and path, e.g. `unity-project-guidelines > Addressables > Core principles`. Treat reference files the same way, and include the file name in the label.
 
 ### Step 4: Show the plan
 
-Before spawning, list the criteria for each skill, and the sections you left out with the reason. If there are more than 20 criteria, ask the user whether to run them all, merge related ones, or narrow the rubric. Otherwise continue without waiting.
+Before spawning, list the sub-agents with the criteria each one covers, and the sections you left out with the reason. If there are more than 20 sub-agents, ask the user whether to run them all, group further, or narrow the rubric. Otherwise continue without waiting.
 
 ## Running the Review
 
 - All criteria are equally important. Do not skip any. If a criterion does not apply, explicitly state why.
-- For each individual criterion, spawn exactly one sub-agent with a fresh, independent context, using the model from the inputs.
-- Name each sub-agent after the criterion it reviews. If two skills have a criterion with the same name, include the skill name.
-- Run all criterion-review sub-agents in parallel. If the number of concurrent sub-agents is limited, run them in batches until every criterion is covered.
-- Because sub-agents start with a fresh context, give each one: its criterion (with the full text from the rubric), the context sections of that skill, the subject (exact paths, or the full text if it is not in a file), the severity definitions, the reviewer stance with any additions, and the instructions under "How to Conduct the Review" below.
+- Spawn each sub-agent in the plan exactly once, with a fresh, independent context, using the model from the inputs.
+- Name each sub-agent after the criteria it reviews. If two skills have a criterion with the same name, include the skill name.
+- Run all sub-agents in parallel. If the number of concurrent sub-agents is limited, run them in batches until every criterion is covered.
+- Because sub-agents start with a fresh context, give each one: its criteria (with their full text from the rubric), the context sections of the skills they come from, the subject (exact paths, or the full text if it is not in a file), the severity definitions, any stance additions, and the whole "How to Conduct the Review" section below.
 - Each sub-agent should produce a report of violations, inconsistencies, risks, and missing requirements following the format specified below.
 - After spawning all required sub-agents, the main agent must wait until every sub-agent has completed. While waiting, the main agent must remain idle, do nothing.
 - Only after every sub-agent has completed may the main agent resume work and combine all sub-agent reports into a single comprehensive review.
@@ -111,7 +93,7 @@ After all sub-agents have completed, the main agent must combine their reports i
 The synthesis must satisfy all of the following:
 
 1. Every sub-agent report must be represented.
-- Create a section for every criterion/sub-agent, even when it found no issues.
+- Create a section for every criterion, even when it has no issues and even when it was reviewed in a group.
 - Never omit a report because its findings appear minor, repetitive, low severity, or less important than findings from another criterion.
 
 2. Every individual finding must survive synthesis.
@@ -121,7 +103,7 @@ The synthesis must satisfy all of the following:
 - Severity may affect ordering, but must never affect inclusion.
 
 3. Explicitly account for zero-finding and non-applicable reviews.
-- If a sub-agent reports no issues, write: No issues found for this criterion.
+- If a sub-agent reports no issues for a criterion, write: No issues found for this criterion.
 - If a criterion does not apply, include the sub-agent's explanation of why it does not apply.
 
 4. Deduplication must not cause information loss.
@@ -149,7 +131,7 @@ Applicability: Applicable / Not applicable
 Sub-agent result: Issues found / No issues found
 ```
 
-Then include every finding from that sub-agent, preserving enough detail to identify:
+Then include every finding for that criterion, preserving enough detail to identify:
 - Finding type
 - Severity, if provided
 - Location
@@ -165,7 +147,27 @@ Group criteria by rubric skill, in the order the skills were given, and order th
 
 ---
 
-## How to Conduct the Review (Send this to the sub-agent)
+## How to Conduct the Review (Send this whole section to every sub-agent)
+
+### Reviewer stance
+
+Every review is unusually strict and ambitious.
+
+#### Be strict
+- "It works", "it passes", or "it exists" is not the bar. Do not rubber-stamp.
+- Judge what the subject actually does, not what its names, comments, or claims say it does. Ask whether it would look the same if it were broken.
+- Look for what is missing, not only what is flawed. A gap is a finding.
+- Check the whole subject against every point of each criterion you were given.
+
+#### Be ambitious
+- Do not stop at local cleanups or "this could be a bit better."
+- Look for ways to reframe the subject so that whole parts, or whole classes of problems, disappear.
+- Prefer removing complexity over rearranging it.
+- If there is a clear path to a much better result, recommend it, even if it takes significant restructuring. Preserve the subject's intended behavior and purpose.
+
+#### Be rigorous
+- Measure twice, cut once: verify each finding against the subject, and check that your proposed fix would work.
+- Strict does not mean noisy. Do not invent or inflate findings. If a criterion is met, say so and state what you checked.
 
 ### Step 1: Understand the context
 Gather relevant information about the subject, its context, and any existing systems or documents it may interact with.
@@ -180,11 +182,11 @@ Not everything is equally bad. Sort findings using the severity definitions you 
 - 🟡 **Significant**
 - 🟢 **Minor**
 
-Within your own criterion, do not flood the review with low-value nits if there are larger structural issues. Prefer a smaller number of high-conviction comments over a long list of cosmetic notes. (This prioritization applies only to how you write your report. The main agent's synthesis must still include every finding you report.)
+Within each criterion, do not flood the review with low-value nits if there are larger structural issues. Prefer a smaller number of high-conviction comments over a long list of cosmetic notes. (This prioritization applies only to how you write your report. The main agent's synthesis must still include every finding you report.)
 
 ### Step 4: Structure the output
 
-Use this format:
+Use this format. If you were given several criteria, check them one at a time and give each its own section under Findings, even when it has no issues or does not apply:
 
 ```
 # Review: [file/module name or subject name]
