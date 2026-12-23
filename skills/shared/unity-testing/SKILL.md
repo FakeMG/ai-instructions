@@ -10,6 +10,7 @@ description: >
 - Follow the Arrange, Act, Assert structure.
 - Cover all five test categories for each system: happy path, edge cases, failure cases, integration points, and regression guards.
 - Avoid fragile tests that break when you change the implementation without changing the behavior. (e.g., hardcoding paths, relying on specific object names, etc.)
+- Avoid tests that could not fail: no meaningful assertion, assertions on the mock instead of the unit under test, or assertions that would pass for a broken implementation.
 - Tests should be fast to run. If the suite takes ten minutes, developers stop running it before commits.
 
 ## What to Test
