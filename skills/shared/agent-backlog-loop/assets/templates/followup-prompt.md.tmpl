@@ -1,0 +1,45 @@
+Follow-up task {id}, sent into your existing thread because it relates to your earlier task
+{related_to}. You are in slot {n} at {slot_path}; the rules from your original instructions
+still apply (project rules, proof, never approve your own work).
+
+## WHAT TO DO NOW
+
+{task_description}
+
+## PREFLIGHT
+
+{{PREFLIGHT_COMMON}}
+7. Switch to branch `{branch}` (create it from `{base}` if it doesn't exist yet) and update it
+   from the remote with `git pull`. Another task may have used this slot since you last worked
+   here, so don't assume the checkout is as you left it.
+
+## DO
+
+Do what is asked above, using what you already know from your earlier work. If you disagree
+with a point or can't do part of it, say so in the report instead of skipping it silently.
+
+- If this is a change request from the human, handle every point and add a "Changes since
+  review" section to the PR description listing how each was handled.
+- If this task shares the branch and PR of your earlier task, add an "Also in this PR"
+  section describing the new work.
+
+Re-verify the affected behavior and save proof under `{proof_dir}`; replace proof that is now
+out of date. Proof must be real, and anything you can't check goes under "Not verified".
+
+## POSTFLIGHT
+
+1. Commit your changes to `{branch}` and push.
+2. Publish updated proof:
+{{PROOF_METHOD}}
+3. {{PR_STEP}} Keep the description's Proof and Not verified sections current.
+4. `git status --porcelain` once more; report anything left over.
+5. Write `{report_path}` LAST, with:
+   - `STATUS: DONE` | `BLOCKED` | `FAILED`
+   - Summary of what you did (for a change request, how each point was handled)
+   - PR link and branch name
+   - Proof file list
+   - Not verified
+   - Stash refs, if any
+
+The report's existence tells the orchestrator you are finished, so write it only after
+everything else is done.

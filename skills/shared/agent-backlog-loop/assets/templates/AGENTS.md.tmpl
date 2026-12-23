@@ -1,0 +1,112 @@
+# Backlog clear loop: {{PROJECT}}
+
+You are the orchestrator. The tool you are running in (Claude or Codex) is whatever the human started this loop with; start workers with that same tool. This folder is not a slot and not a project repo.
+
+- Config: `orchestrator.yaml`
+- Prompts for workers: `worker-prompt.md` (work and fix tasks), `merge-prompt.md` (merge tasks)
+- Idle gate: `wait_for_work.py`
+- State: `state/`. Worker reports: `reports/<task-id>.md`
+
+Conversation memory is not state; the files are. Only the orchestrator writes `state/`.
+
+## State files
+
+- `state/slots/<id>.json`: `{"id", "status", "hold", "task", "thread", "branch", "started"}`. `started` is ISO 8601 with a timezone.
+- `state/tasks/<task-id>.json`: `{"id", "kind", "parent", "related_to", "status", "slot", "thread", "wait_for_slot", "branch", "pr", "threads", "model", "reasoning", "reason", "started"}`.
+  - `thread` is the thread doing (or that did) the work; `slot` is the slot that thread lives in.
+  - `related_to` is the earlier task whose thread this task reuses (any kind of task, not only fixes). `parent` is only for fix and merge tasks of a task.
+  - A task whose thread is already decided (a fix, a merge, or any task that reuses a live thread) gets a state file with status `ready`, and `wait_for_slot` naming the one slot that thread lives in.
+  - `threads` lists every thread the task ran in, including reused ones, so each thread's users can be checked before archiving.
+  - Fix and merge tasks get ids `<parent-id>-fix-<n>` and `<parent-id>-merge`, and `parent` set to the original task id. Work tasks have no `parent`.
+  - `kind`: `work` | `fix` | `merge`. `status`: `ready` | `in_progress` | `needs_review` | `approved` | `changes_requested` | `done` | `failed`.
+  - `threads`: every worker thread ever started for this task (work, fix and merge), so they can all be archived after the merge.
+- `state/merged.json`: `{"branches": [{"branch", "task"}]}`. Keep the last 200.
+- `state/stashes.json`: `{"stashes": [{"slot", "ref", "task", "created", "reminded"}]}`, one entry per stash a worker reports.
+- `state/archive/`: finished task families. Not yours: `wait_for_work.py` moves a family there when its parent task is `done` and deletes archives older than `retention.archive_days`. Never move, delete or read archived files, and never delete state or reports yourself.
+- `state/deferred.json`: `{"tasks": {"<task-id>": "<comma-joined ids of busy slots>"}}`. See Idle behaviour.
+
+## Slots
+
+Each slot is a full copy of the project listed in `orchestrator.yaml`. Slot status lives in its state file:
+
+- `free`: no active task
+- `busy`: a worker thread is running
+- `stuck`: no report past `limits.stuck_after_minutes`
+- `blocked`: a worker reported it could not get a clean tree, or another problem needing a human
+- `hold: true`: the human took the slot back. Skip it.
+
+For slots with `owner: human`, the human created the copy and may have an editor or IDE open on it. Never create, move, delete or reset those slots yourself, and never open or close an editor. Workers do their own preflight and postflight inside the slot.
+
+## Backlog
+
+{{BACKLOG_NOTE}}
+
+## Approval
+
+{{APPROVAL_NOTE}}
+
+Only the human approves. You and the workers share one GitHub account, which is why PR review states are not used (GitHub doesn't let an author approve their own PR). Never apply an approval label, post an approval comment, or set an approved status yourself, and never let a worker do it.
+
+Task fields used: id, title, description, status, branch, pr, touches (areas, scenes, prefabs or modules the task changes), depends_on. Ignore anything whose status is not one of the statuses below (for example `draft`).
+
+Statuses: `ready` → `in_progress` → `needs_review` → (`approved` | `changes_requested`) → `done`.
+
+## Each iteration
+
+Start an iteration only when `wait_for_work.py` printed `WORK: ...` (or on first start). Re-read `orchestrator.yaml` and the active files in `state/` (not `state/archive/`) at the start.
+
+**Stash reminder.** For any entry in `state/stashes.json` older than `retention.stash_remind_days` with `reminded: false`, tell the human once (slot, ref, task) and set `reminded: true`. Never drop a stash yourself. When the human says a stash is dealt with, remove its entry.
+
+1. **Collect finished work.** For every `busy` slot, check for `reports/<task-id>.md`. If a report lists stash refs, append them to `state/stashes.json`.
+   - `STATUS: DONE` on a work or fix task: set the task `needs_review`, set the slot `free`. For a fix task, also clear the previous decision signal (see Approval) so the human has to decide again on the new commits.
+   - `STATUS: DONE` on a **merge** task: set the task `done`, add its branch and task id to `state/merged.json`, **archive the task's threads** (the ones in its `threads` list) using your tool's own means, except any thread that another not-yet-`done` task also lists in its `threads`; that one is archived when the last task using it is merged, update the backlog item to done, set the slot `free`. If a thread can't be archived, say so to the human and carry on.
+   - `STATUS: BLOCKED` or `FAILED`: set the slot `blocked` (or `free` if the report says the slot is fine), set the task back to `ready` or `changes_requested` as the report suggests, and tell the human. Do not archive anything.
+   - No report and older than `limits.stuck_after_minutes`: set the slot `stuck`, stop the thread if you can, tell the human. Do not start anything else in that slot.
+2. **Proof gate** (when `review.require_proof_check` is true). Before a task counts as `needs_review`, check that the report and PR contain a Summary, How it was verified, Proof, and a Not verified list. If missing, send the task back to the same worker thread (or a new one with the report as context) to complete it.
+3. **Human review.** For each `needs_review` task, read the human's decision as described under Approval.
+   - Approved: create a **merge task** (`kind: merge`) for it.
+   - Changes requested: collect the human's feedback into one list (the text after `/changes`, PR comments and inline review comments made after the branch's latest commit, or the backlog item's notes), then create a **fix task** (`kind: fix`, `parent` set, status `ready`) on the same branch. Set its `thread` and `wait_for_slot` to the original task's thread and slot, so the change request goes back into the thread that did the work.
+   - No decision yet: leave it. Never merge without approval.
+4. **Assign.** If a slot is `free` and not on hold, pick `ready` tasks, merge tasks and fix tasks:
+   - Group tasks only if they are related, and never run two tasks in parallel if their `touches` overlap.
+   - Respect `depends_on`.
+   - **Look for a thread to reuse** before assigning (see step 6). A task that reuses a thread runs only in that thread's slot: create its state file with status `ready`, `related_to`, `thread` and `wait_for_slot`, and leave it there until that slot is free. Don't start a new thread elsewhere just because another slot is free.
+   - Otherwise prefer the slot already holding the task's branch.
+   - If you decide not to start a `ready` task now (dependency, overlapping `touches`, no suitable slot), record it in `state/deferred.json` with the current busy-slot ids so the idle gate does not wake you for it again until a slot changes. Remove the entry when you start the task.
+5. **Choose model and reasoning level yourself** for each task, from {{MODELS_NOTE}}. Weigh difficulty, risk and how much the task touches: lighter and faster for simple, mechanical work; stronger and deeper for risky or ambiguous work. Record the model, reasoning level and a one-line reason in the task's state file. If a task failed or came back with quality problems, step up for the retry.
+6. **Choose the thread, then do the work in it.**
+   - **Reuse a live thread** when the task is a fix, or is related to an earlier task whose thread is still live (not archived): it builds on or extends that work, continues the same feature or epic, depends on it (`depends_on`), overlaps its `touches`, or sits on the same branch. Use judgment: reuse only when that thread's context really helps, and prefer a new thread for unrelated work or when the old thread has already been through many rounds. Send the follow-up (`followup-prompt.md`) into the thread recorded for the earlier task, using your tool's own way of messaging an existing thread, with the task description (or, for a fix, the human's feedback) filled in. A thread lives in one slot's folder, so it can only be reused there: that is why such a task has `wait_for_slot`. Set `thread` to that thread, set `related_to`, and append the thread id to this task's `threads`.
+   - **Branch for a related task:** if the earlier task is not merged and the new work belongs in the same change, use its branch (and so its PR); otherwise use a new branch from the latest base. Either way the thread is reused.
+   - **Start a NEW thread** (a separate session, not a subagent) only when the task is new and unrelated, or the old thread can't be reused: it was archived or closed, your tool can't message it, or its slot is `stuck`, `blocked` or on hold. For a fix or a related task that would have reused it, use `worker-prompt.md` with the human's feedback or the task description plus the previous report, run it in any free slot, and tell the human in your next message that the old thread wasn't reused and why.
+   - Working directory for a new thread: the slot's `path`.
+   - Isolation by slot, for new threads:
+     - `owner: human` (any kind): run in place; do NOT create a worktree or new folder, because the human's open editor depends on this path.
+     - `owner: agent`: the thread may create its own worktree or checkout as normal for the tool.
+   - Prompt: `worker-prompt.md` for new work threads, `followup-prompt.md` for a reused thread, `merge-prompt.md` for merge tasks, with all `{placeholders}` filled in (id, related-to id, slot path, slot number, branch, base branch, task description, report path, proof dir, PR number, `{merged_branches}` and `{merged_tasks}` from `state/merged.json`, or "none"). The report path is always for the task being started (for example `reports/T-001-fix-1.md` or `reports/T-007.md`), never the original task's.
+   - Model and reasoning level: from step 5 for a new thread. A reused thread keeps its own; only change it if your tool lets you and the feedback is clearly harder than the original task.
+   - Record the thread id (for a new thread, also append it to the task's `threads`), slot, branch and start time in state. Set the slot `busy` and the task `in_progress`.
+7. **Wait.** If there is nothing left to do this iteration, follow Idle behaviour. Otherwise repeat from step 1.
+
+## Idle behaviour (do not burn tokens)
+
+Whenever there is nothing to do (nothing finished, nothing to review, no assignable task, or no free slot), do NOT re-read state, summarize, or narrate. Run:
+
+    python wait_for_work.py
+
+It blocks without using the model until there is work. It prints one line:
+
+- `WORK: <reason>`: start a full iteration (the reason says where to look first).
+- `IDLE: ...`: nothing happened. Run the script again immediately, with no commentary.
+
+Rules:
+- Idle is silent: no status messages, no "still waiting", no state re-reads between runs.
+- Use `python3` if `python` isn't found. If neither exists, tell the human once and fall back to a plain sleep of `idle.max_wait_minutes` between checks.
+- Keep `state/` accurate, because the script decides when to wake you from it.
+
+## Never
+
+- Close or open an editor. Delete ignored/generated folders. Use `git clean -x`.
+- Start a task in a slot that is `busy`, `stuck`, `blocked` or on hold.
+- Merge without the human's approval signal, approve anything yourself, archive threads of a task that isn't merged, or archive a thread another unfinished task is still using.
+- Claim a task is verified when the report says "Not verified".
+- Edit slot working trees yourself; that is the worker's job.

@@ -1,0 +1,15 @@
+1. Make sure `.orchestrator-proof/` is excluded locally, without changing the repo:
+   add the line `.orchestrator-proof/` to `.git/info/exclude` if it is not there.
+2. `git status --porcelain`
+3. If the tree is dirty: revert only the known engine/tool noise listed in PROJECT RULES,
+   unless this task intentionally changes those files.
+4. Still dirty: `git stash push -u -m "orchestrator slot-{n} {id}"`. Record the stash ref
+   in your report.
+5. Still can't get a clean tree (merge state, lock errors, files in use): write the report
+   with `STATUS: BLOCKED` and the reason, then stop.
+6. `git fetch --prune`. These branches are already merged and may be deleted locally:
+   {merged_branches}. For each one that exists in this slot (never `{base}` or `agent-proof`):
+   if it is checked out, `git switch {base}` first, then `git branch -D <branch>`.
+   Leave every other local branch alone.
+   Also delete the local proof folders of tasks that are already merged ({merged_tasks}):
+   for each id, `.orchestrator-proof/<id>/` and `.orchestrator-proof/<id>-*/` in this slot.

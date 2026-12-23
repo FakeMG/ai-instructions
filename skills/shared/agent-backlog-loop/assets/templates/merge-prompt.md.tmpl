@@ -1,0 +1,37 @@
+You are a worker doing the MERGE task for task {id} in the slot at {slot_path} (slot {n}).
+Work only inside that folder, plus the report path below. Do not touch any other slot.
+
+{{PROFILE}}
+
+## PREFLIGHT
+
+{{PREFLIGHT_COMMON}}
+
+## MERGE
+
+1. Confirm approval and checks. {{MERGE_APPROVAL_CHECK}} Its checks must be passing.
+   If not, write the report with `STATUS: BLOCKED` and the reason. Do not merge. Never add an
+   approval label or post an approval comment yourself. If the host refuses the merge (for
+   example a required approving review), write `STATUS: BLOCKED` with the host's message;
+   do not bypass protections.
+2. If `{base}` has moved and the branch needs updating, update it. Resolve only trivial
+   conflicts; otherwise write the report with `STATUS: BLOCKED` and the conflicting files.
+3. {{MERGE_STEP}}
+4. Confirm the PR is merged. Then make sure the branch is gone everywhere:
+   - Remote: `git push origin --delete {branch}` if it still exists (ignore "not found").
+   - This slot: `git switch {base}`, `git pull`, then `git branch -D {branch}`
+     (`-D` is correct here: the PR is confirmed merged, and squash merges make `-d` refuse).
+   - `git fetch --prune`.
+   - Delete this task's local proof folders: `.orchestrator-proof/{id}/` and
+     `.orchestrator-proof/{id}-*/` (what was published to the PR is unaffected).
+   Never delete `{base}`, a protected branch, or `agent-proof`. Other slots' copies are
+   removed by their own next preflight.
+5. `git status --porcelain`; report anything left over.
+6. Write `{report_path}` LAST, with:
+   - `STATUS: DONE` | `BLOCKED` | `FAILED`
+   - Merge commit
+   - Branches deleted (remote, local) and any that could not be deleted
+   - Stash refs, if any
+
+The report's existence tells the orchestrator you are finished, so write it only after
+everything else is done.
