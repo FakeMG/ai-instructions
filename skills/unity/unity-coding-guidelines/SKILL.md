@@ -35,14 +35,8 @@ Scripts/Feature/
 │   ├── DI/
 │   └── asmdef
 │
-├── Editor/
-│   └── asmdef
-│
-└── Tests/
-    ├── EditMode/
-    │   └── asmdef
-    └── PlayMode/
-        └── asmdef
+└── Editor/
+    └── asmdef
 
 - Domain: this is the actual game logic. Try to keep this layer as independent from Unity as practical.
 - Application: this layer coordinates actions involving multiple domain objects or systems.

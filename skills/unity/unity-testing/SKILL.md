@@ -6,12 +6,20 @@ description: >
 
 # General Testing Guidelines
 
-- Keep each test focused on one behavior; reset state between tests via `[TearDown]`.
+- Keep each test focused on one behavior
 - Follow the Arrange, Act, Assert structure.
 - Cover all five test categories for each system: happy path, edge cases, failure cases, integration points, and regression guards.
 - Avoid fragile tests that break when you change the implementation without changing the behavior. (e.g., hardcoding paths, relying on specific object names, etc.)
 - Avoid tests that could not fail: no meaningful assertion, assertions on the mock instead of the unit under test, or assertions that would pass for a broken implementation.
 - Tests should be fast to run. If the suite takes ten minutes, developers stop running it before commits.
+- While coding, run only the tests for what you're changing. Only run the full suite before committing.
+
+## Determinism
+
+A test must give the same result on every run, on any machine, in any order.
+- Never depend on test order. Each test creates the state it needs.
+- Reset state, clean up resources between tests via `[TearDown]`.
+- Restore anything global that you change (e.g., static fields, singletons, time, random seed, etc.) in `[TearDown]`.
 
 ## What to Test
 
@@ -37,6 +45,18 @@ For every system or component, cover these five categories before calling a test
 
 # Unity Testing Guidelines
 
+## Organization
+
+Scripts/Feature/
+└── Tests/
+    ├── EditMode/
+    │   └── asmdef
+    └── PlayMode/
+        └── asmdef
+
+- Tests: tests for the feature only. Doesn't include integration tests.
+- The project's integration tests should be under a shared `Tests` folder, not under a specific feature folder.
+
 ## EditMode Tests
 
 - Use EditMode tests when what you're testing doesn't need the game running, meaning no frame loop, physics, or MonoBehaviour lifecycle.
@@ -44,14 +64,13 @@ For every system or component, cover these five categories before calling a test
 ## PlayMode Tests
 
 - Use PlayMode tests when what you're testing truly depends on Unity's runtime: the game loop, frames, scenes, or the engine actually running.
-- The project's integration tests should be under a shared `Tests` folder, not under a specific feature folder.
 - Instantiate prefabs through a **VContainer `ContainerBuilder`**, never with `new` or bare `Object.Instantiate`. This ensures that:
     - `Awake` / `Start` lifecycle methods run correctly.
     - Serialized fields are wired up.
     - All injected dependencies are provided (either real or mocked).
 - Avoid sharing container instances across tests. Always build a fresh container per test.
 - Avoid resolving from the scene-level `LifetimeScope` during a test — it makes the test fragile and order-dependent.
-- Always clean up instantiated GameObjects to prevent test pollution. VContainer's `Dispose()` destroys GameObjects it instantiated when the container is disposed.
+- Always clean up instantiated GameObjects to prevent test pollution. Destroy every GameObject a test instantiates in `[UnityTearDown]`, and dispose the container. Do not assume disposing the container destroys them.
 
 ### Test Assets
 
