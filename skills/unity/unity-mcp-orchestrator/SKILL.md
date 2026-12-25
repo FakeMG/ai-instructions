@@ -26,7 +26,7 @@ Before applying a template:
 4. Take action            → tools for scene/object/component operations
 5. For scripts            → manually create or edit .cs files directly
 6. Refresh Unity only when needed → refresh_unity
-7. Wait for compilation   → mcpforunity://editor/state until is_compiling == false
+7. Compile and run tests  → scripts/unity_check.py (see "Running and Monitoring Tests")
 8. Verify results         → read_console, manage_camera(action="screenshot"), resources
 ```
 
@@ -155,7 +155,7 @@ uri="file:///full/path/to/file.cs"
 | **Scripts** | Manual file editing only | Create and edit `.cs` files manually. Do not use `create_script`, `script_apply_edits`, `apply_text_edits`, `validate_script`, `delete_script`, `get_sha`, or `find_in_file`. After saving script changes, use `refresh_unity`, wait for compilation, then check the console.
 | **Assets** | `manage_asset`, `manage_prefabs` | Asset operations. **Prefab instantiation** is done via `manage_gameobject(action="create", prefab_path="...")`, not `manage_prefabs`. |
 | **Editor** | `manage_editor`, `execute_menu_item`, `read_console` | Editor control, package deployment (`deploy_package`/`restore_package`), undo/redo (`undo`/`redo` actions) |
-| **Testing** | `run_tests`, `get_test_job` | Unity Test Framework |
+| **Testing** | `scripts/unity_check.py` | Compiles, runs tests and reports new failures in one command. Use `run_tests` and `get_test_job` only when the script cannot run. |
 | **Batch** | `batch_execute` | Parallel/bulk operations |
 | **Camera** | `manage_camera` | Camera management (Unity Camera + Cinemachine). **Tier 1** (always available): create, target, lens, priority, list, screenshot. **Tier 2** (requires `com.unity.cinemachine`): brain, body/aim/noise pipeline, extensions, blending, force/release. 7 presets: follow, third_person, freelook, dolly, static, top_down, side_scroller. Resource: `mcpforunity://scene/cameras`. Use `ping` to check Cinemachine availability. See [tools-reference.md](references/tools-reference.md#camera-tools). |
 | **Graphics** | `manage_graphics` | Rendering and post-processing management. 33 actions across 5 groups: **Volume** (create/configure volumes and effects, URP/HDRP), **Bake** (lightmaps, light probes, reflection probes, Edit mode only), **Stats** (draw calls, batches, memory), **Pipeline** (quality levels, pipeline settings), **Features** (URP renderer features: add, remove, toggle, reorder). Resources: `mcpforunity://scene/volumes`, `mcpforunity://rendering/stats`, `mcpforunity://pipeline/renderer-features`. Use `ping` to check pipeline status. See [tools-reference.md](references/tools-reference.md#graphics-tools). |
@@ -180,6 +180,17 @@ manage_gameobject(action="modify", target=instance_id, position=[10, 0, 0])
 ```
 
 ### Running and Monitoring Tests
+
+Compile and run tests with `python <this skill's folder>/scripts/unity_check.py --edit <names> --play <names>` instead of starting and polling them by hand.
+
+- Run it from inside the Unity project, or pass `--project <folder>`. It needs the editor open and the MCP server running over HTTP.
+- `<names>` are regular expressions matched against full test names. Use `--all` for every test, no names to only compile, and `--no-compile` when scripts are already compiled.
+- It refreshes Unity itself, waits, and prints only compile errors and new failures. Exit code: 0 = no new failure, 1 = new failure or compile error, 2 = the check did not finish.
+- It stops a stuck run by itself and names the test. If a compile request during the run was the cause, it lets Unity compile and repeats the run once. Don't edit scripts while EditMode tests run: Unity holds the compile back until they end, and async tests that need the main thread hang meanwhile. Hot Reload can also ask for a compile by itself.
+- It waits for as long as the tests take, so give long runs a long command timeout or run them in the background. Run one at a time per editor.
+- List tests that already fail in `AIAgent/Tools/UnityCheck/known_failures.txt` in the project, one full name per line.
+
+Only when the script cannot run, for example because the MCP server uses stdio:
 
 ```python
 # 1. Start test run (async)
